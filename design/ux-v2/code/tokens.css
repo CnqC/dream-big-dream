@@ -1,0 +1,104 @@
+/* tokens.css — Design tokens "Quiet Desk" v2. Đích: đầu src/index.css (thay khối :root cũ).
+   2 font, 1 màu nhấn, 3 màu trạng thái. Không blur, không gradient, không shadow nặng. */
+
+:root,
+[data-theme="light"] {
+  /* Nền (giấy ấm ban ngày) */
+  --bg: oklch(0.977 0.008 80);
+  --surface: oklch(0.995 0.004 80);
+  --sunken: oklch(0.952 0.011 78);
+  --overlay: oklch(0.2 0.015 65 / 0.42);
+
+  /* Chữ */
+  --fg: oklch(0.22 0.015 65);
+  --fg-2: oklch(0.42 0.016 65);
+  --fg-3: oklch(0.56 0.014 65);
+  --on-accent: oklch(0.99 0.004 80);
+
+  /* Viền */
+  --line: oklch(0.9 0.012 76);
+  --line-strong: oklch(0.8 0.018 74);
+
+  /* Nhấn duy nhất: đất nung */
+  --accent: oklch(0.55 0.14 45);
+  --accent-hover: oklch(0.49 0.145 45);
+  --accent-soft: oklch(0.94 0.03 52);
+
+  /* Trạng thái */
+  --ok: oklch(0.52 0.12 156);        /* Tự code / Làm chủ / Đã nắm */
+  --ok-soft: oklch(0.94 0.035 156);
+  --doing: oklch(0.62 0.13 72);      /* Hiểu ý / Theo mẫu / Lướt qua */
+  --doing-soft: oklch(0.95 0.04 80);
+  --stuck: oklch(0.55 0.16 27);      /* Đang kẹt / Lỗi đồng bộ / Hết giờ bug */
+  --stuck-soft: oklch(0.945 0.03 27);
+  --empty: oklch(0.86 0.01 76);      /* Chưa học */
+
+  --shadow-1: 0 1px 2px oklch(0.2 0.02 65 / 0.06);
+  --shadow-sheet: 0 -6px 24px oklch(0.2 0.02 65 / 0.12);
+  --focus: oklch(0.55 0.14 45);
+}
+
+[data-theme="dark"] {
+  /* Than chì ấm cho ca 21:15 */
+  --bg: oklch(0.18 0.01 68);
+  --surface: oklch(0.215 0.012 68);
+  --sunken: oklch(0.16 0.01 68);
+  --overlay: oklch(0.05 0.01 65 / 0.62);
+
+  --fg: oklch(0.93 0.01 78);
+  --fg-2: oklch(0.77 0.013 75);
+  --fg-3: oklch(0.62 0.013 72);
+  --on-accent: oklch(0.16 0.01 68);
+
+  --line: oklch(0.29 0.013 68);
+  --line-strong: oklch(0.38 0.016 68);
+
+  --accent: oklch(0.72 0.13 50);
+  --accent-hover: oklch(0.78 0.12 52);
+  --accent-soft: oklch(0.3 0.05 50);
+
+  --ok: oklch(0.74 0.13 156);
+  --ok-soft: oklch(0.29 0.045 156);
+  --doing: oklch(0.79 0.12 78);
+  --doing-soft: oklch(0.3 0.045 78);
+  --stuck: oklch(0.7 0.15 27);
+  --stuck-soft: oklch(0.3 0.05 27);
+  --empty: oklch(0.36 0.01 68);
+
+  --shadow-1: none;
+  --shadow-sheet: 0 -6px 24px oklch(0 0 0 / 0.4);
+  --focus: oklch(0.72 0.13 50);
+}
+
+:root {
+  --font: "Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+
+  /* Thang chữ: 5 cỡ, không hơn */
+  --t-xs: 0.8125rem;  /* 13 — meta, mã bài */
+  --t-sm: 0.9375rem;  /* 15 — body, hàng danh sách */
+  --t-md: 1.0625rem;  /* 17 — tiêu đề hàng / nút lớn */
+  --t-lg: 1.375rem;   /* 22 — tiêu đề màn / sheet */
+  --t-xl: 1.75rem;    /* 28 — tên bài ở Hero */
+
+  /* Khoảng cách: bội số 4 */
+  --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px;
+  --s-5: 24px; --s-6: 32px; --s-7: 48px;
+
+  --r-sm: 8px; --r-md: 12px; --r-lg: 16px; --r-full: 999px;
+
+  /* Bố cục */
+  --w-focus: 680px;   /* Hôm nay: 1 cột tập trung */
+  --w-wide: 960px;    /* Lộ trình, Kho */
+  --topbar-h: 56px;
+  --tabbar-h: 64px;   /* chỉ mobile */
+  --tap: 44px;        /* vùng chạm tối thiểu */
+
+  /* Chuyển động: chỉ transform/opacity */
+  --dur-1: 120ms; --dur-2: 200ms;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --dur-1: 0ms; --dur-2: 0ms; }
+}
