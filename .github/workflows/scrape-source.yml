@@ -1,0 +1,128 @@
+name: Scrape Technical Source to Markdown
+
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: "Public HTTP/HTTPS URL of technical documentation or blog post"
+        required: true
+        type: string
+      title:
+        description: "Optional custom display title"
+        required: false
+        default: ""
+        type: string
+      board_id:
+        description: "Target Board ID (BOARD-01..BOARD-05)"
+        required: false
+        default: "BOARD-01"
+        type: string
+      task_id:
+        description: "Comma-separated Task IDs (e.g. B1-T01)"
+        required: false
+        default: "B1-T01"
+        type: string
+      week_number:
+        description: "Target Week Number (1..24)"
+        required: false
+        default: "1"
+        type: string
+      priority:
+        description: "Reading priority (P0..P3)"
+        required: false
+        default: "P1"
+        type: string
+      guided_note:
+        description: "Guided Vietnamese reading note"
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  scrape-and-commit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Scrape clean Markdown and update custom-sources.json
+        env:
+          SCRAPE_URL: ${{ inputs.url }}
+          SCRAPE_TITLE: ${{ inputs.title }}
+          SCRAPE_BOARD_ID: ${{ inputs.board_id }}
+          SCRAPE_TASK_ID: ${{ inputs.task_id }}
+          SCRAPE_WEEK: ${{ inputs.week_number }}
+          SCRAPE_PRIORITY: ${{ inputs.priority }}
+          SCRAPE_GUIDED_NOTE: ${{ inputs.guided_note }}
+        run: |
+          python scripts/scrape_source.py \
+            --url "$SCRAPE_URL" \
+            --title "$SCRAPE_TITLE" \
+            --board-id "$SCRAPE_BOARD_ID" \
+            --task-id "$SCRAPE_TASK_ID" \
+            --week "$SCRAPE_WEEK" \
+            --priority "$SCRAPE_PRIORITY" \
+            --guided-note "$SCRAPE_GUIDED_NOTE" \
+            --output-json "public/data/custom-sources.json"
+
+      - name: Commit and push scraped source
+        env:
+          TARGET_BRANCH: ${{ github.ref_name }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/data/custom-sources.json public/data/scraped/
+          if git diff --staged --quiet; then
+            echo "No changes detected in scraped sources."
+            exit 0
+          fi
+          git commit -m "chore(sources): scrape and index custom technical source"
+          git push origin "HEAD:${TARGET_BRANCH:-main}"
+
+      - name: Setup Node.js 22 for immediate Pages rebuild
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install and build updated bundle
+        run: |
+          npm ci
+          npm run build
+
+      - name: Setup GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ./dist
+
+  deploy:
+    needs: scrape-and-commit
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy updated sources to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

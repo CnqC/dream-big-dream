@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.quang-memory.md
+.quang-session-memory.json
+.quang-workflow-live.json
+.hallmark/
+.unslop-anything/visits/
+test-results/
+playwright-report/
+*.local
+*.tsbuildinfo
+.env
+.env.*
+!.env.example

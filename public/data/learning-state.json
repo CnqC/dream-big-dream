@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-08T06:50:00.000Z",
+  "currentWeek": 1,
+  "weeklyBudgetMode": "optimal_15_18",
+  "resumeBreadcrumb": "Ngày 1 (Tuần 01): Cài đặt uv + Python 3.12, khởi tạo repo personal-workforce, tắt AI Autocomplete trong VS Code và đọc Source #1 về Python Data Structures.",
+  "activeBlockerNote": "",
+  "taskProgress": {},
+  "sourceProgress": {},
+  "weekReflections": {},
+  "competencyOverrides": {},
+  "readinessChecks": {},
+  "parkedIdeas": [
+    {
+      "id": "idea-seed-01",
+      "title": "OpenAI Agents SDK & PydanticAI (đối chiếu kiến trúc với LangGraph)",
+      "category": "tech_tool",
+      "unlockGate": "Cuối Board 04 (Tuần 18 — đọc đối chiếu 2 giờ, không đổi stack giữa chừng)",
+      "note": "Giữ nguyên trục chính Pure Python Loop -> LangGraph v1.2 để nắm chắc StateGraph & Checkpointer.",
+      "createdAt": "2026-12-08T06:50:00.000Z"
+    },
+    {
+      "id": "idea-seed-02",
+      "title": "UnityDevMCPServer — Đọc cấu trúc Unity Project & phân tích C# MonoBehaviour",
+      "category": "feature_idea",
+      "unlockGate": "Sau Gate M4 (Board 04 v0.4 hoàn tất & chỉ dùng quỹ giờ P2)",
+      "note": "Dự án phụ PART 6.2 — tuyệt đối không mở trước Tuần 18 để bảo vệ mục tiêu Personal Workforce.",
+      "createdAt": "2026-12-08T06:50:00.000Z"
+    }
+  ],
+  "customSources": []
+}
