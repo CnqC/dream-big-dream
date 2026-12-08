@@ -110,6 +110,16 @@ export function ScrapedMarkdownView({ markdown }: { markdown: string }) {
             </h4>
           );
         }
+        if (block.kind === 'h4') {
+          return (
+            <h5 key={idx} className="pt-1 text-sm font-semibold" style={{ color: 'var(--fg-primary)' }}>
+              {renderInlineTokens(block.text)}
+            </h5>
+          );
+        }
+        if (block.kind === 'hr') {
+          return <hr key={idx} className="border-t" style={{ borderColor: 'var(--border-subtle)' }} />;
+        }
         if (block.kind === 'code') {
           return <CodeFenceBlock key={idx} lang={block.lang} code={block.code} />;
         }

@@ -79,7 +79,7 @@ function TaskGraphNodeComponent({ data }: NodeProps<TaskFlowNode>) {
         type="button"
         onClick={() => onOpenInspector(task.id)}
         aria-label={`Mở chi tiết và nghiệm thu ${task.id}: ${task.title}`}
-        className="nodrag interactive-lift block min-h-10 w-full p-3.5 text-left"
+        className="nodrag nopan interactive-lift block min-h-10 w-full p-3.5 text-left"
       >
         <div className="flex flex-wrap items-center justify-between gap-1.5">
           <div className="flex items-center gap-1.5">
@@ -175,7 +175,7 @@ function TaskGraphNodeComponent({ data }: NodeProps<TaskFlowNode>) {
                   onOpenSource(src.id);
                 }}
                 aria-label={`Đọc nguồn đã cào: ${src.title}`}
-                className="nodrag interactive-lift flex min-h-9 w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium"
+                className="nodrag nopan interactive-lift flex min-h-9 w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium"
                 style={{ backgroundColor: chipColors.bg, color: chipColors.fg }}
               >
                 <span className="shrink-0">

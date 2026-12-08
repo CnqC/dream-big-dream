@@ -210,13 +210,13 @@ export function SkillTreeCanvas() {
             nodes={nodes}
             edges={edges}
             nodeTypes={NODE_TYPES}
-            fitView
-            fitViewOptions={{ padding: 0.12, maxZoom: 1.05 }}
+            defaultViewport={{ x: 24, y: 20, zoom: 0.84 }}
             minZoom={0.18}
             maxZoom={1.35}
             nodesDraggable={false}
             nodesConnectable={false}
-            elementsSelectable={false}
+            elementsSelectable={true}
+            zoomOnDoubleClick={false}
             proOptions={{ hideAttribution: true }}
           >
             <Background
