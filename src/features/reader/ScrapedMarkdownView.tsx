@@ -1,24 +1,49 @@
-import { useMemo, useState, type ReactNode } from 'react';
-import { Check, Copy } from 'lucide-react';
+import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
+import { showToast } from '../../ui/primitives';
 import { parseScrapedMarkdown } from './markdownParser';
+
+const INLINE_CODE_STYLE: CSSProperties = {
+  fontFamily: 'var(--mono)',
+  fontSize: '0.9em',
+  background: 'var(--sunken)',
+  color: 'var(--fg)',
+  padding: '1px 5px',
+  borderRadius: 4,
+};
+
+const PRE_STYLE: CSSProperties = {
+  position: 'relative',
+  margin: '0.8em 0',
+  padding: 'var(--s-4)',
+  paddingRight: 'var(--s-7)',
+  borderRadius: 'var(--r-md)',
+  border: '1px solid var(--line)',
+  background: 'var(--sunken)',
+  color: 'var(--fg)',
+  overflowX: 'auto',
+  font: '400 var(--t-xs) / 1.6 var(--mono)',
+};
+
+const HEADING_SIZE: Record<'h1' | 'h2' | 'h3' | 'h4', string> = {
+  h1: 'var(--t-lg)',
+  h2: 'var(--t-md)',
+  h3: 'var(--t-md)',
+  h4: 'var(--t-sm)',
+};
 
 function renderInlineTokens(text: string): ReactNode[] {
   const parts = text.split(/(`[^`]+`|\*\*[^*]+\*\*)/g);
   return parts.map((segment, idx) => {
     if (segment.startsWith('`') && segment.endsWith('`') && segment.length > 2) {
       return (
-        <code
-          key={idx}
-          className="rounded px-1.5 py-0.5 text-xs font-mono-code"
-          style={{ backgroundColor: 'var(--bg-subtle)', color: 'var(--accent-primary)' }}
-        >
+        <code key={idx} style={INLINE_CODE_STYLE}>
           {segment.slice(1, -1)}
         </code>
       );
     }
     if (segment.startsWith('**') && segment.endsWith('**') && segment.length > 4) {
       return (
-        <strong key={idx} className="font-semibold" style={{ color: 'var(--fg-primary)' }}>
+        <strong key={idx} style={{ fontWeight: 600, color: 'var(--fg)' }}>
           {segment.slice(2, -2)}
         </strong>
       );
@@ -34,40 +59,35 @@ function CodeFenceBlock({ lang, code }: { lang: string; code: string }) {
     if (typeof navigator !== 'undefined' && navigator.clipboard) {
       void navigator.clipboard.writeText(code);
     }
+    showToast('Đã sao chép');
     setCopied(true);
-    setTimeout(() => setCopied(false), 1800);
+    window.setTimeout(() => setCopied(false), 1800);
   };
 
   return (
-    <div className="overflow-hidden rounded-xl" style={{ backgroundColor: 'var(--bg-subtle)' }}>
-      <div
-        className="flex items-center justify-between border-b px-3.5 py-1.5"
-        style={{ borderColor: 'var(--border-subtle)' }}
+    <pre data-lang={lang} style={PRE_STYLE}>
+      <button
+        type="button"
+        onClick={handleCopy}
+        aria-label="Sao chép đoạn code"
+        style={{
+          position: 'absolute',
+          top: 8,
+          right: 8,
+          fontSize: 11,
+          fontFamily: 'var(--font)',
+          fontWeight: 500,
+          padding: '2px 8px',
+          borderRadius: 6,
+          border: '1px solid var(--line)',
+          background: copied ? 'var(--ok-soft)' : 'var(--surface)',
+          color: copied ? 'var(--ok)' : 'var(--fg-2)',
+        }}
       >
-        <span className="text-xs font-semibold font-mono-code" style={{ color: 'var(--fg-muted)' }}>
-          {lang}
-        </span>
-        <button
-          type="button"
-          onClick={handleCopy}
-          aria-label="Sao chép đoạn code"
-          className="interactive-lift inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold"
-          style={{
-            backgroundColor: copied ? 'var(--status-mastered-soft)' : 'var(--bg-surface)',
-            color: copied ? 'var(--status-mastered)' : 'var(--fg-secondary)',
-          }}
-        >
-          {copied ? <Check size={16} strokeWidth={1.75} /> : <Copy size={16} strokeWidth={1.75} />}
-          <span>{copied ? 'Đã chép' : 'Sao chép'}</span>
-        </button>
-      </div>
-      <pre
-        className="overflow-x-auto p-3.5 text-xs leading-relaxed font-mono-code"
-        style={{ color: 'var(--fg-primary)' }}
-      >
-        <code>{code}</code>
-      </pre>
-    </div>
+        {copied ? 'Đã sao chép' : 'Sao chép'}
+      </button>
+      <code>{code}</code>
+    </pre>
   );
 }
 
@@ -76,49 +96,44 @@ export function ScrapedMarkdownView({ markdown }: { markdown: string }) {
 
   if (blocks.length === 0) {
     return (
-      <p className="text-sm" style={{ color: 'var(--fg-muted)' }}>
-        Nguồn này chưa có bản trích xuất Markdown cục bộ. Bạn có thể mở trang gốc bên ngoài để đọc trực tiếp.
-      </p>
+      <div className="prose">
+        <p className="muted" style={{ margin: 0 }}>
+          Nguồn này chưa có nội dung Markdown cục bộ. Mở trang gốc ở cột Hướng dẫn để đọc trực tiếp.
+        </p>
+      </div>
     );
   }
 
   return (
-    <article className="reading-measure space-y-4">
+    <div className="prose">
       {blocks.map((block, idx) => {
-        if (block.kind === 'h1') {
+        if (
+          block.kind === 'h1' ||
+          block.kind === 'h2' ||
+          block.kind === 'h3' ||
+          block.kind === 'h4'
+        ) {
+          const Tag = block.kind === 'h1' ? 'h2' : block.kind === 'h4' ? 'h4' : 'h3';
           return (
-            <h2
+            <Tag
               key={idx}
-              className="border-b pb-1.5 pt-2 text-xl font-semibold font-display-editorial"
-              style={{ color: 'var(--fg-primary)', borderColor: 'var(--border-subtle)' }}
+              style={{
+                margin: idx === 0 ? '0 0 0.5em' : '1.6em 0 0.5em',
+                fontSize: HEADING_SIZE[block.kind],
+                color: 'var(--fg)',
+              }}
             >
               {renderInlineTokens(block.text)}
-            </h2>
-          );
-        }
-        if (block.kind === 'h2') {
-          return (
-            <h3 key={idx} className="pt-2 text-lg font-semibold font-display-editorial" style={{ color: 'var(--fg-primary)' }}>
-              {renderInlineTokens(block.text)}
-            </h3>
-          );
-        }
-        if (block.kind === 'h3') {
-          return (
-            <h4 key={idx} className="pt-1 text-base font-semibold font-display-editorial" style={{ color: 'var(--fg-primary)' }}>
-              {renderInlineTokens(block.text)}
-            </h4>
-          );
-        }
-        if (block.kind === 'h4') {
-          return (
-            <h5 key={idx} className="pt-1 text-sm font-semibold" style={{ color: 'var(--fg-primary)' }}>
-              {renderInlineTokens(block.text)}
-            </h5>
+            </Tag>
           );
         }
         if (block.kind === 'hr') {
-          return <hr key={idx} className="border-t" style={{ borderColor: 'var(--border-subtle)' }} />;
+          return (
+            <hr
+              key={idx}
+              style={{ border: 0, borderTop: '1px solid var(--line)', margin: '1.5em 0' }}
+            />
+          );
         }
         if (block.kind === 'code') {
           return <CodeFenceBlock key={idx} lang={block.lang} code={block.code} />;
@@ -127,41 +142,43 @@ export function ScrapedMarkdownView({ markdown }: { markdown: string }) {
           return (
             <blockquote
               key={idx}
-              className="rounded-xl px-4 py-3 text-sm italic leading-relaxed"
-              style={{ backgroundColor: 'var(--bg-subtle)', color: 'var(--fg-secondary)' }}
+              style={{
+                margin: '1em 0',
+                paddingLeft: 'var(--s-4)',
+                borderLeft: '1.5px solid var(--line-strong)',
+                color: 'var(--fg-2)',
+              }}
             >
               {renderInlineTokens(block.text)}
             </blockquote>
           );
         }
-        if (block.kind === 'ul') {
+        if (block.kind === 'ul' || block.kind === 'ol') {
+          const ListTag = block.kind;
           return (
-            <ul key={idx} className="list-disc space-y-1.5 pl-5 text-sm" style={{ color: 'var(--fg-secondary)' }}>
+            <ListTag
+              key={idx}
+              style={{
+                margin: '0.8em 0',
+                paddingLeft: '1.4em',
+                listStyleType: block.kind === 'ul' ? 'disc' : 'decimal',
+                color: 'var(--fg)',
+              }}
+            >
               {block.items.map((item, itemIdx) => (
-                <li key={itemIdx} className="leading-relaxed">
+                <li key={itemIdx} style={{ marginTop: itemIdx > 0 ? 'var(--s-2)' : 0 }}>
                   {renderInlineTokens(item)}
                 </li>
               ))}
-            </ul>
-          );
-        }
-        if (block.kind === 'ol') {
-          return (
-            <ol key={idx} className="list-decimal space-y-1.5 pl-5 text-sm" style={{ color: 'var(--fg-secondary)' }}>
-              {block.items.map((item, itemIdx) => (
-                <li key={itemIdx} className="leading-relaxed">
-                  {renderInlineTokens(item)}
-                </li>
-              ))}
-            </ol>
+            </ListTag>
           );
         }
         return (
-          <p key={idx} className="text-sm leading-relaxed" style={{ color: 'var(--fg-secondary)' }}>
+          <p key={idx} style={{ margin: '0.8em 0', color: 'var(--fg)' }}>
             {renderInlineTokens(block.text)}
           </p>
         );
       })}
-    </article>
+    </div>
   );
 }

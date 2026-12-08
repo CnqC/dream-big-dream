@@ -1,9 +1,33 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Compass, ExternalLink, FileCode2, X } from 'lucide-react';
-import type { SourceReadStatus } from '../../schemas/learning.schema';
+import { ChevronLeft } from 'lucide-react';
+import type {
+  SourceProgressRecord,
+  SourceReadStatus,
+} from '../../schemas/learning.schema';
 import { getAllSources, useLearningStore } from '../../stores/useLearningStore';
+import { READ_STATUS, shortSourceTitle } from '../../ui/labels';
+import {
+  IconButton,
+  Segmented,
+  type SegmentedOption,
+  Sheet,
+  showToast,
+} from '../../ui/primitives';
 import { ScrapedMarkdownView } from './ScrapedMarkdownView';
 import { SourceGuideColumn } from './SourceGuideColumn';
+
+type MobileReaderTab = 'guide' | 'doc';
+
+const STATUS_OPTIONS: ReadonlyArray<SegmentedOption<SourceReadStatus>> = [
+  { value: 'unread', label: READ_STATUS.unread },
+  { value: 'skimmed', label: READ_STATUS.skimmed },
+  { value: 'digested', label: READ_STATUS.digested },
+];
+
+const MOBILE_TAB_OPTIONS: ReadonlyArray<SegmentedOption<MobileReaderTab>> = [
+  { value: 'guide', label: 'Hướng dẫn' },
+  { value: 'doc', label: 'Bài gốc' },
+];
 
 export function SourceSplitReaderModal() {
   const selectedSourceId = useLearningStore((s) => s.selectedSourceId);
@@ -11,7 +35,7 @@ export function SourceSplitReaderModal() {
   const openSourceReader = useLearningStore((s) => s.openSourceReader);
   const updateSourceProgress = useLearningStore((s) => s.updateSourceProgress);
 
-  const [mobileTab, setMobileTab] = useState<'guide' | 'content'>('guide');
+  const [mobileTab, setMobileTab] = useState<MobileReaderTab>('guide');
 
   const source = useMemo(() => {
     if (!selectedSourceId) return null;
@@ -19,152 +43,103 @@ export function SourceSplitReaderModal() {
   }, [selectedSourceId, snapshot]);
 
   useEffect(() => {
-    if (!selectedSourceId) return;
-    setMobileTab('guide');
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.stopPropagation();
-        openSourceReader(null);
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [openSourceReader, selectedSourceId]);
+    if (selectedSourceId) {
+      setMobileTab('guide');
+    }
+  }, [selectedSourceId]);
 
-  if (!source) return null;
+  const progress: SourceProgressRecord = source
+    ? (snapshot.sourceProgress[source.id] ?? {
+        sourceId: source.id,
+        status: 'unread',
+        personalNote: '',
+        updatedAt: '',
+      })
+    : {
+        sourceId: '',
+        status: 'unread',
+        personalNote: '',
+        updatedAt: '',
+      };
 
-  const progress = snapshot.sourceProgress[source.id] ?? {
-    sourceId: source.id,
-    status: 'unread' as SourceReadStatus,
-    personalNote: '',
-    updatedAt: '',
+  const status = progress.status;
+
+  const handleStatusChange = (next: SourceReadStatus) => {
+    if (!source) return;
+    updateSourceProgress(source.id, { status: next });
+    showToast(READ_STATUS[next]);
+    if (next === 'digested') {
+      openSourceReader(null);
+    }
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4">
-      <button
-        type="button"
-        tabIndex={-1}
-        aria-label="Đóng trình đọc tài liệu"
-        className="fixed inset-0 cursor-default border-0 p-0"
-        style={{ backgroundColor: 'var(--bg-overlay)' }}
-        onClick={() => openSourceReader(null)}
-      />
-      <section
-        role="dialog"
-        aria-modal="true"
-        aria-label={`Split-Reader: ${source.title}`}
-        className="relative z-10 flex h-[92vh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border"
-        style={{
-          backgroundColor: 'var(--bg-surface)',
-          borderColor: 'var(--border-subtle)',
-          boxShadow: 'var(--shadow-soft)',
-          color: 'var(--fg-primary)',
-        }}
-      >
-        <header
-          className="flex flex-wrap items-start justify-between gap-3 border-b px-5 py-3.5"
-          style={{ backgroundColor: 'var(--bg-elevated)', borderColor: 'var(--border-subtle)' }}
+    <Sheet
+      open={Boolean(source)}
+      onClose={() => openSourceReader(null)}
+      variant="full"
+      ariaLabel="Đọc tài liệu"
+      hideCloseButton
+      rawBody
+      headerLeft={
+        <IconButton
+          aria-label="Quay lại"
+          onClick={() => openSourceReader(null)}
         >
-          <div className="min-w-0 space-y-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <span
-                className="rounded-md px-2 py-0.5 text-xs font-semibold font-mono-code"
-                style={{ backgroundColor: 'var(--accent-primary-soft)', color: 'var(--accent-primary)' }}
-              >
-                {source.provider}
-              </span>
-              <span className="text-xs font-mono-code" style={{ color: 'var(--fg-secondary)' }}>
-                {source.priority}
-              </span>
-              <span className="text-xs font-mono-code" style={{ color: 'var(--fg-muted)' }}>
-                {source.estimatedReadMinutes} phút đọc
-              </span>
-              {source.taskIds.map((tid) => (
-                <span
-                  key={tid}
-                  className="rounded-md px-1.5 py-0.5 text-xs font-mono-code"
-                  style={{ backgroundColor: 'var(--bg-subtle)', color: 'var(--fg-secondary)' }}
-                >
-                  {tid}
-                </span>
-              ))}
-            </div>
-            <h2 className="text-lg font-semibold leading-snug font-display-editorial">
-              {source.title}
-            </h2>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <a
-              href={source.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="interactive-lift inline-flex min-h-10 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold"
-              style={{ backgroundColor: 'var(--bg-subtle)', color: 'var(--fg-primary)' }}
+          <ChevronLeft size={20} strokeWidth={1.75} />
+        </IconButton>
+      }
+      title={
+        source ? (
+          <>
+            {shortSourceTitle(source.title)}{' '}
+            <span
+              className="mono muted"
+              style={{ fontWeight: 400, fontSize: 'var(--t-xs)' }}
             >
-              <ExternalLink size={16} strokeWidth={1.75} />
-              <span>Trang gốc</span>
-            </a>
-            <button
-              type="button"
-              onClick={() => openSourceReader(null)}
-              aria-label="Đóng trình đọc Split-Reader"
-              className="interactive-lift inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg"
-              style={{ backgroundColor: 'var(--bg-subtle)', color: 'var(--fg-primary)' }}
-            >
-              <X size={16} strokeWidth={1.75} />
-            </button>
+              {source.estimatedReadMinutes}′
+            </span>
+          </>
+        ) : null
+      }
+      headerRight={
+        <Segmented
+          ariaLabel="Trạng thái đọc"
+          value={status}
+          options={STATUS_OPTIONS}
+          onChange={(next) => handleStatusChange(next)}
+        />
+      }
+    >
+      {source && (
+        <>
+          <div className="rtabs">
+            <Segmented
+              ariaLabel="Chế độ xem"
+              value={mobileTab}
+              onChange={setMobileTab}
+              options={MOBILE_TAB_OPTIONS}
+            />
           </div>
-        </header>
 
-        <div
-          className="flex gap-2 border-b p-2 lg:hidden"
-          style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-elevated)' }}
-        >
-          <button
-            type="button"
-            onClick={() => setMobileTab('guide')}
-            className="interactive-lift inline-flex min-h-9 flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold"
-            style={{
-              backgroundColor: mobileTab === 'guide' ? 'var(--accent-primary)' : 'var(--bg-subtle)',
-              color: mobileTab === 'guide' ? 'var(--fg-on-accent)' : 'var(--fg-secondary)',
-            }}
-          >
-            <Compass size={16} strokeWidth={1.75} />
-            <span>Bản đồ dẫn đường (VI)</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setMobileTab('content')}
-            className="interactive-lift inline-flex min-h-9 flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold"
-            style={{
-              backgroundColor: mobileTab === 'content' ? 'var(--accent-primary)' : 'var(--bg-subtle)',
-              color: mobileTab === 'content' ? 'var(--fg-on-accent)' : 'var(--fg-secondary)',
-            }}
-          >
-            <FileCode2 size={16} strokeWidth={1.75} />
-            <span>Nội dung & Code đã cào</span>
-          </button>
-        </div>
+          <div className="reader-grid" data-tab={mobileTab}>
+            <SourceGuideColumn
+              key={source.id}
+              source={source}
+              progress={progress}
+              onUpdateNote={(personalNote) =>
+                updateSourceProgress(source.id, { personalNote })
+              }
+              onMarkDigestedAndClose={() => handleStatusChange('digested')}
+            />
 
-        <div className="grid min-h-0 flex-1 lg:grid-cols-12">
-          <SourceGuideColumn
-            source={source}
-            progress={progress}
-            visibleOnMobile={mobileTab === 'guide'}
-            onUpdateProgress={updateSourceProgress}
-          />
-
-          <div
-            className={`${mobileTab === 'content' ? 'block' : 'hidden'} overflow-y-auto p-5 sm:p-7 lg:col-span-7 lg:block`}
-            style={{ backgroundColor: 'var(--bg-canvas)' }}
-          >
-            <ScrapedMarkdownView markdown={source.scrapedMarkdown} />
+            <article className="reader-doc">
+              <ScrapedMarkdownView markdown={source.scrapedMarkdown} />
+            </article>
           </div>
-        </div>
-      </section>
-    </div>
+        </>
+      )}
+    </Sheet>
   );
 }
 

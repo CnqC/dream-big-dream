@@ -1,144 +1,105 @@
-import { ArrowRight, BookMarked, CheckCircle2, Compass, EyeOff } from 'lucide-react';
+import { Check, Eye, SkipForward } from 'lucide-react';
 import type {
   CuratedSource,
   SourceProgressRecord,
-  SourceReadStatus,
 } from '../../schemas/learning.schema';
+import { Accordion, Button } from '../../ui/primitives';
 
-const READ_STATUS_OPTIONS: ReadonlyArray<{ status: SourceReadStatus; label: string }> = [
-  { status: 'unread', label: 'Chưa đọc' },
-  { status: 'skimmed', label: 'Đã đọc lướt' },
-  { status: 'digested', label: 'Đã nắm chắc' },
-];
-
-type SourceGuideColumnProps = {
+export interface SourceGuideColumnProps {
   source: CuratedSource;
   progress: SourceProgressRecord;
-  visibleOnMobile: boolean;
-  onUpdateProgress: (sourceId: string, patch: Partial<SourceProgressRecord>) => void;
-};
+  onUpdateNote: (personalNote: string) => void;
+  onMarkDigestedAndClose: () => void;
+}
 
 export function SourceGuideColumn({
   source,
   progress,
-  visibleOnMobile,
-  onUpdateProgress,
+  onUpdateNote,
+  onMarkDigestedAndClose,
 }: SourceGuideColumnProps) {
+  const safeExternalUrl = /^https?:\/\//i.test(source.url) ? source.url : null;
+
   return (
-    <div
-      className={`${visibleOnMobile ? 'block' : 'hidden'} space-y-4 overflow-y-auto p-5 lg:col-span-5 lg:block lg:border-r`}
-      style={{ borderColor: 'var(--border-subtle)' }}
-    >
-      <div className="space-y-1.5">
-        <p className="text-xs font-medium" style={{ color: 'var(--fg-secondary)' }}>
-          Đánh dấu trạng thái đọc
-        </p>
-        <div className="flex flex-wrap gap-1.5">
-          {READ_STATUS_OPTIONS.map((opt) => {
-            const active = progress.status === opt.status;
-            return (
-              <button
-                key={opt.status}
-                type="button"
-                onClick={() => onUpdateProgress(source.id, { status: opt.status })}
-                className="interactive-lift inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold"
-                style={{
-                  backgroundColor: active
-                    ? opt.status === 'digested'
-                      ? 'var(--status-mastered)'
-                      : 'var(--accent-primary)'
-                    : 'var(--bg-subtle)',
-                  color: active ? 'var(--fg-on-accent)' : 'var(--fg-secondary)',
-                }}
-              >
-                {opt.status === 'digested' && <BookMarked size={16} strokeWidth={1.75} />}
-                <span>{opt.label}</span>
-              </button>
-            );
-          })}
+    <aside className="reader-guide gap3">
+      <div className="gcard">
+        <div className="gcard-head">
+          <Eye size={16} strokeWidth={1.75} aria-hidden="true" />
+          <span>Đọc</span>
         </div>
+        <div>{source.guidedPointerVi}</div>
       </div>
 
-      <div className="space-y-1.5 rounded-xl p-3.5" style={{ backgroundColor: 'var(--accent-primary-soft)' }}>
-        <div className="flex items-center gap-1.5 text-xs font-semibold" style={{ color: 'var(--accent-primary)' }}>
-          <Compass size={16} strokeWidth={1.75} />
-          <span>Mục cần đọc tập trung</span>
+      <div className="gcard skip">
+        <div className="gcard-head">
+          <SkipForward size={16} strokeWidth={1.75} aria-hidden="true" />
+          <span>Bỏ qua</span>
         </div>
-        <p className="text-sm leading-relaxed">{source.guidedPointerVi}</p>
+        <div>{source.skipNoteVi}</div>
       </div>
 
-      <div className="space-y-1.5 rounded-xl p-3.5" style={{ backgroundColor: 'var(--bg-subtle)' }}>
-        <div className="flex items-center gap-1.5 text-xs font-semibold" style={{ color: 'var(--fg-secondary)' }}>
-          <EyeOff size={16} strokeWidth={1.75} />
-          <span>Phần râu ria nên bỏ qua lúc này</span>
-        </div>
-        <p className="text-xs leading-relaxed" style={{ color: 'var(--fg-secondary)' }}>
-          {source.skipNoteVi}
-        </p>
-      </div>
-
-      {source.coreTakeawaysVi.length > 0 && (
-        <div className="space-y-2">
-          <h3 className="text-sm font-semibold font-display-editorial">Các đúc kết bản chất</h3>
-          <ul className="space-y-1.5">
+      <div>
+        <Accordion
+          title="Ý chính"
+          count={source.coreTakeawaysVi.length}
+          defaultOpen
+        >
+          <ol style={{ listStyleType: 'decimal' }}>
             {source.coreTakeawaysVi.map((point, idx) => (
-              <li
-                key={idx}
-                className="flex items-start gap-2 text-sm leading-relaxed"
-                style={{ color: 'var(--fg-secondary)' }}
-              >
-                <span className="mt-0.5 shrink-0" style={{ color: 'var(--status-mastered)' }}>
-                  <CheckCircle2 size={16} strokeWidth={1.75} />
-                </span>
-                <span>{point}</span>
-              </li>
+              <li key={idx}>{point}</li>
             ))}
-          </ul>
-        </div>
-      )}
+          </ol>
+        </Accordion>
 
-      {source.glossary.length > 0 && (
-        <div className="space-y-2">
-          <h3 className="text-sm font-semibold font-display-editorial">Từ điển Thuật ngữ Song ngữ</h3>
-          <div>
-            {source.glossary.map((pair, idx) => (
-              <div
-                key={idx}
-                className="flex flex-wrap items-center gap-2 border-b py-2 text-xs last:border-b-0"
-                style={{ borderColor: 'var(--border-subtle)' }}
+        <Accordion title="Từ điển" count={source.glossary.length}>
+          {source.glossary.map((g, idx) => (
+            <p
+              key={idx}
+              style={{
+                margin:
+                  idx === source.glossary.length - 1 ? 0 : '0 0 var(--s-2)',
+              }}
+            >
+              <b
+                className="mono"
+                style={{ color: 'var(--fg)', fontWeight: 600 }}
               >
-                <span className="font-semibold font-mono-code" style={{ color: 'var(--accent-primary)' }}>
-                  {pair.term}
-                </span>
-                <span style={{ color: 'var(--fg-muted)' }}>
-                  <ArrowRight size={16} strokeWidth={1.75} />
-                </span>
-                <span className="leading-relaxed" style={{ color: 'var(--fg-secondary)' }}>
-                  {pair.meaningVi}
-                </span>
+                {g.term}
+              </b>{' '}
+              — {g.meaningVi}
+            </p>
+          ))}
+        </Accordion>
+
+        <Accordion title="Ghi chú của mình">
+          <div className="gap3">
+            <textarea
+              className="field"
+              aria-label="Ghi chú của mình"
+              placeholder="Ghi ngắn…"
+              value={progress.personalNote}
+              onChange={(e) => onUpdateNote(e.target.value)}
+            />
+            {safeExternalUrl && (
+              <div>
+                <a
+                  href={safeExternalUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="link"
+                >
+                  Mở trang gốc
+                </a>
               </div>
-            ))}
+            )}
           </div>
-        </div>
-      )}
+        </Accordion>
+      </div>
 
-      <label className="block space-y-1.5 pt-1">
-        <span className="text-xs font-semibold" style={{ color: 'var(--fg-primary)' }}>
-          Ghi chú cá nhân của tôi cho nguồn này
-        </span>
-        <textarea
-          rows={3}
-          value={progress.personalNote}
-          onChange={(e) => onUpdateProgress(source.id, { personalNote: e.target.value })}
-          placeholder="Tóm tắt ý áp dụng được ngay vào repo Personal Workforce..."
-          className="w-full rounded-xl border p-3 text-sm leading-relaxed"
-          style={{
-            backgroundColor: 'var(--bg-canvas)',
-            borderColor: 'var(--border-subtle)',
-            color: 'var(--fg-primary)',
-          }}
-        />
-      </label>
-    </div>
+      <Button variant="primary" block onClick={onMarkDigestedAndClose}>
+        <Check size={18} strokeWidth={1.75} aria-hidden="true" />
+        <span>Đã nắm</span>
+      </Button>
+    </aside>
   );
 }
