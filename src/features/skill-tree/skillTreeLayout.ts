@@ -6,107 +6,113 @@ import type {
   TaskSpec,
 } from '../../schemas/learning.schema';
 import type { GateFlowNode } from './GateGraphNode';
-import type { BoardGateSummary } from './SkillTreeCompactList';
-import type { TaskFlowNode, TaskNodeSourceChip } from './TaskGraphNode';
+import type { TaskFlowNode } from './TaskGraphNode';
 
 export type SkillFlowNode = TaskFlowNode | GateFlowNode;
 
-type BuildFlowParams = {
+export const COL_STRIDE = 224;
+export const ROW_STRIDE = 104;
+
+export interface BuildFlowParams {
   activeBoards: BoardSpec[];
-  tasksByBoard: Record<BoardId, TaskSpec[]>;
-  gateSummaryByBoard: Record<BoardId, BoardGateSummary>;
+  tasksByBoardId: Map<BoardId, TaskSpec[]>;
   taskProgress: Record<string, TaskProgressRecord>;
-  sourcesByTask: Record<string, TaskNodeSourceChip[]>;
-  selectedTaskId: string | null;
-  isTaskDeferrable: (task: TaskSpec) => boolean;
+  nextTaskId: string | null;
   onOpenInspector: (taskId: string) => void;
-  onOpenSource: (sourceId: string) => void;
-};
+  onOpenGate: (board: BoardSpec) => void;
+}
 
 export function buildSkillTreeFlow({
   activeBoards,
-  tasksByBoard,
-  gateSummaryByBoard,
+  tasksByBoardId,
   taskProgress,
-  sourcesByTask,
-  selectedTaskId,
-  isTaskDeferrable,
+  nextTaskId,
   onOpenInspector,
-  onOpenSource,
+  onOpenGate,
 }: BuildFlowParams): { nodes: SkillFlowNode[]; edges: Edge[] } {
   const nodes: SkillFlowNode[] = [];
   const edges: Edge[] = [];
   const visibleIds = new Set<string>();
+  const orderedByBoard = new Map<BoardId, TaskSpec[]>();
 
   activeBoards.forEach((board, colIdx) => {
-    const colX = colIdx * 376;
-    let currentY = 0;
-    const boardTasks = tasksByBoard[board.id] ?? [];
+    const colX = colIdx * COL_STRIDE;
+    const boardTasks = [...(tasksByBoardId.get(board.id) ?? [])].sort(
+      (a, b) => a.weekNumber - b.weekNumber || a.id.localeCompare(b.id),
+    );
+    orderedByBoard.set(board.id, boardTasks);
 
-    for (const task of boardTasks) {
+    boardTasks.forEach((task, rowIdx) => {
       visibleIds.add(task.id);
-      const rec = taskProgress[task.id];
-      const chips = sourcesByTask[task.id] ?? [];
+      const masteryLevel = taskProgress[task.id]?.masteryLevel ?? 0;
+
       nodes.push({
         id: task.id,
         type: 'taskNode',
-        position: { x: colX, y: currentY },
+        position: { x: colX, y: rowIdx * ROW_STRIDE },
         data: {
           task,
-          masteryLevel: rec?.masteryLevel ?? 0,
-          confidence: rec?.confidence ?? 'unstarted',
-          sources: chips,
-          isSelected: selectedTaskId === task.id,
-          isDeferrable: isTaskDeferrable(task),
+          masteryLevel,
+          isNextTask: nextTaskId === task.id,
           onOpenInspector,
-          onOpenSource,
         },
       });
-      currentY += 176 + chips.length * 42 + 24;
-    }
+    });
 
-    const gateSummary = gateSummaryByBoard[board.id];
-    const gateNodeId = `gate-${board.gateId}`;
+    const done =
+      boardTasks.length > 0 &&
+      boardTasks.every((t) => (taskProgress[t.id]?.masteryLevel ?? 0) >= 3);
+    const gateNodeId = `gate-${board.number}`;
+
     nodes.push({
       id: gateNodeId,
       type: 'gateNode',
-      position: { x: colX, y: currentY + 12 },
+      position: { x: colX, y: boardTasks.length * ROW_STRIDE },
       data: {
         board,
-        masteredCount: gateSummary.mastered,
-        totalCount: gateSummary.total,
-        gateUnlocked: gateSummary.gateUnlocked,
+        done,
+        onOpenGate,
       },
     });
 
     const lastTask = boardTasks[boardTasks.length - 1];
     if (lastTask) {
       const lastMastered = (taskProgress[lastTask.id]?.masteryLevel ?? 0) >= 3;
-      const gateColor = lastMastered ? 'var(--status-mastered)' : 'var(--accent-primary)';
+      const edgeColor = lastMastered ? 'var(--ok)' : 'var(--line-strong)';
       edges.push({
         id: `e-${lastTask.id}-${gateNodeId}`,
         source: lastTask.id,
         target: gateNodeId,
         type: 'smoothstep',
-        style: { stroke: gateColor, strokeWidth: 1.8 },
-        markerEnd: { type: MarkerType.ArrowClosed, color: gateColor, width: 16, height: 16 },
+        style: { stroke: edgeColor, strokeWidth: 1.5 },
+        markerEnd: {
+          type: MarkerType.ArrowClosed,
+          color: edgeColor,
+          width: 14,
+          height: 14,
+        },
       });
     }
   });
 
   for (const board of activeBoards) {
-    for (const task of tasksByBoard[board.id] ?? []) {
+    for (const task of orderedByBoard.get(board.id) ?? []) {
       for (const preId of task.prerequisites) {
         if (!visibleIds.has(preId)) continue;
         const preMastered = (taskProgress[preId]?.masteryLevel ?? 0) >= 3;
-        const edgeColor = preMastered ? 'var(--status-mastered)' : 'var(--border-strong)';
+        const edgeColor = preMastered ? 'var(--ok)' : 'var(--line-strong)';
         edges.push({
           id: `e-${preId}-${task.id}`,
           source: preId,
           target: task.id,
           type: 'smoothstep',
           style: { stroke: edgeColor, strokeWidth: 1.5 },
-          markerEnd: { type: MarkerType.ArrowClosed, color: edgeColor, width: 15, height: 15 },
+          markerEnd: {
+            type: MarkerType.ArrowClosed,
+            color: edgeColor,
+            width: 14,
+            height: 14,
+          },
         });
       }
     }
