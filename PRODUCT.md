@@ -1,14 +1,15 @@
-# PRODUCT.md — DreamBigDream (AI Agent Engineering Learning OS)
+# PRODUCT.md — DreamBigDream (AI Agent Engineering Learning OS · UX v2)
 
 ## 1. Mục đích cốt lõi
-Bàn làm việc kỹ thuật cá nhân hóa giúp theo dõi, đọc hiểu nguồn tài liệu đã cào sạch và nghiệm thu thực chất lộ trình 6 tháng (24 tuần · 5 Boards · 40 Tasks) chuyển đổi sang **AI Agent Engineer** thông qua dự án xuyên suốt `Personal Workforce (v0.1 → v1.0)`.
+Bàn học cá nhân tĩnh gọn (**Quiet Desk UX v2**) giúp người mới chuyển ngành theo dõi, đọc hiểu 36 nguồn tài liệu chính thống đã cào sẵn và nghiệm thu thực chất lộ trình 6 tháng (`24 tuần · 5 Chặng · 40 Bài`) sang **AI Agent Engineer** qua dự án xuyên suốt `Personal Workforce (v0.1 → v1.0)`.
 
 ## 2. Bối cảnh sử dụng thực tế
-- **Hai thiết bị cá nhân**:
-  - **Laptop cá nhân (Ca Đọc & Thiết Kế Ban Ngày)**: Đọc tài liệu đã cào sạch qua Split-Reader song ngữ EN–VI, vẽ sơ đồ thiết kế, ghi chú từ khóa.
-  - **PC ở nhà cấu hình nhẹ (`RAM <= 8GB`, Ca Deep Work `21:15–23:00` & Cuối tuần)**: Mở tab trình duyệt siêu nhẹ (<60MB RAM), đánh dấu mức độ làm chủ thực tế (`L0 → L4`), dán bằng chứng `pytest`/commit, bật đồng hồ gỡ bug `45 phút` và đồng bộ 2 chiều qua GitHub Repo `CnqC/dream-big-dream`.
+- **Ca Đọc Ban Ngày (Laptop cá nhân)**: Mở `Hôm nay` (tự chọn `Ban ngày · Đọc` từ `05:00–17:59`), bấm `Đọc tiếp` vào trình đọc toàn màn có cột **Hướng dẫn** (`Đọc`, `Bỏ qua`, `Ý chính`, `Từ điển`, `Ghi chú của mình`) song song **Bài gốc** Markdown, đánh dấu `Đã nắm` để tự chuyển sang nguồn kế tiếp.
+- **Ca Code Tối `21:15` (PC ở nhà `RAM <= 8GB`)**: Mở `Hôm nay` (tự chọn `Tối nay · Code` từ `18:00–04:59`), đọc dòng nhắc `Tiếp tục:` từ đêm qua, bấm `Bắt đầu code` để xem `Các bước`, bật đồng hồ `Gỡ bug 45′` (sống qua `F5`), và cuối buổi bấm `Xong buổi` chốt bậc làm chủ trong 30 giây.
+- **Lưu trữ Offline-First & Đồng bộ Đa Thiết Bị**: Toàn bộ tiến độ lưu tức thì vào IndexedDB (`Dexie.js`), hỗ trợ `Xuất/Nhập JSON` và đồng bộ 2 chiều qua GitHub (`CnqC/dream-big-dream`) để Laptop, PC ở nhà và Mentor cùng nắm tiến độ.
 
-## 3. Ba góc nhìn đồng bộ
-1. **Bản đồ Lộ trình Skill-Tree (`React Flow 2D`)**: 5 Boards → 5 Cổng Gate `M1..M5` → 40 Tasks nối dây phụ thuộc kèm các Source đã cào đính trực tiếp trên từng Node.
-2. **Buồng lái 24 Tuần (`Weekly Cockpit`)**: Tách rõ Ca Đọc Ban Ngày vs Ca Code Tối, công tắc co giãn quỹ giờ tuần (`8–10h Bận` / `10–12h Chuẩn` / `15–18h Tối ưu`) và 3 câu hỏi phản biện `Reverse Grill` mỗi tuần.
-3. **Ma trận 12 Năng lực & Kho Source Đã Cào (`Competency & Source Vault`)**: Đánh giá `Level 0 → 4` trên 12 nhóm kỹ năng, Checklist ứng tuyển TP.HCM, trình đọc tài liệu cào sẵn và nút kích hoạt GitHub Actions Python Scraper cào URL mới trên mây (`0MB RAM` máy cục bộ).
+## 3. Ba màn hình & Bộ công cụ nhanh
+1. **Hôm nay (`cockpit`, cột đơn 680px)**: Điều hướng tuần & `Sức tuần` (`Bận 8–10h` / `Chuẩn 10–12h` / `Dồi dào 15–18h`), thanh `Tiếp tục`, thẻ tâm điểm `Việc tiếp theo` theo ca Đọc/Code, thẻ `Phản biện cuối tuần` (3 câu) và danh sách `Cả tuần`.
+2. **Lộ trình (`skill-tree`, 960px)**: Mặc định xem **Danh sách** 5 chặng rõ ràng kèm `Cổng 1..5`; chuyển sang **Sơ đồ** mới tải React Flow với node gọn `180px` (tên bài ngắn + vạch bậc).
+3. **Kho (`vault`, 960px)**: Tìm/lọc 36+ **Tài liệu** (kèm `+ Thêm` dán link cào qua GitHub Actions hoặc tự ghi chú Markdown), bảng 12 **Năng lực** có vạch mục tiêu & chỉnh tay `±0.5`, và danh mục **Xin việc** 22 mục (`Kỹ thuật` / `Hồ sơ`).
+4. **4 Công cụ góc phải TopBar**: `Cất ý tưởng` (`<= 10s`, tự gắn cổng chặng hiện tại), `Gỡ bug 45′` (tự tạo gói hỏi Mentor khi hết giờ), `Đồng bộ` (GitHub 2 chiều + JSON) và chuyển giao diện `Sáng/Tối`.

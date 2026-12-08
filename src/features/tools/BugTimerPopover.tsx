@@ -93,8 +93,30 @@ export function BugTimerPopover({
       hypothesis: guess,
       triedWhat: tried,
     });
-    await navigator.clipboard?.writeText(md);
-    showToast('Đã sao chép gói hỏi Mentor');
+    let copied = false;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(md);
+        copied = true;
+      }
+    } catch {
+      copied = false;
+    }
+    if (!copied) {
+      const ta = document.createElement('textarea');
+      ta.value = md;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        copied = document.execCommand('copy');
+      } catch {
+        copied = false;
+      }
+      ta.remove();
+    }
+    showToast(copied ? 'Đã sao chép gói hỏi Mentor' : 'Đã lưu gói hỏi Mentor');
   };
 
   return (
