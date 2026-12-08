@@ -1,18 +1,44 @@
-import { useEffect } from 'react';
-import { WeeklyCockpitView } from './features/cockpit/WeeklyCockpitView';
+import { lazy, Suspense, useEffect } from 'react';
 import { TaskInspectorDrawer } from './features/inspector/TaskInspectorDrawer';
-import { SourceSplitReaderModal } from './features/reader/SourceSplitReaderModal';
+import { JourneyView } from './features/journey/JourneyView';
+import { LibraryView } from './features/library/LibraryView';
 import { TabBar } from './features/shell/TabBar';
 import { TopBar } from './features/shell/TopBar';
-import { SkillTreeCanvas } from './features/skill-tree/SkillTreeCanvas';
-import { CompetencyAndVaultView } from './features/vault/CompetencyAndVaultView';
+import { BudgetSheet } from './features/today/BudgetSheet';
+import { CheckInSheet } from './features/today/CheckInSheet';
+import { ReflectionSheet } from './features/today/ReflectionSheet';
+import { TodayView } from './features/today/TodayView';
+import { WeekPickerSheet } from './features/today/WeekPickerSheet';
+import { BugTimerPopover } from './features/tools/BugTimerPopover';
+import { IdeaPopover } from './features/tools/IdeaPopover';
 import { useLearningStore } from './stores/useLearningStore';
 import { Toast } from './ui/primitives';
+import { useUiSession } from './ui/sessionState';
+
+const LazySourceSplitReaderModal = lazy(() =>
+  import('./features/reader/SourceSplitReaderModal').then((m) => ({
+    default: m.SourceSplitReaderModal,
+  })),
+);
+
+const LazyAddSourceSheet = lazy(() =>
+  import('./features/library/AddSourceSheet').then((m) => ({
+    default: m.AddSourceSheet,
+  })),
+);
+
+const LazySyncPopover = lazy(() =>
+  import('./features/tools/SyncPopover').then((m) => ({
+    default: m.SyncPopover,
+  })),
+);
 
 export function App() {
   const initialized = useLearningStore((s) => s.initialized);
   const activeView = useLearningStore((s) => s.activeView);
+  const selectedSourceId = useLearningStore((s) => s.selectedSourceId);
   const hydrate = useLearningStore((s) => s.hydrate);
+  const overlayKind = useUiSession((s) => s.overlay?.kind ?? null);
 
   useEffect(() => {
     void hydrate();
@@ -34,14 +60,38 @@ export function App() {
         </main>
       ) : (
         <>
-          {activeView === 'cockpit' && <WeeklyCockpitView />}
-          {activeView === 'skill-tree' && <SkillTreeCanvas />}
-          {activeView === 'vault' && <CompetencyAndVaultView />}
+          {activeView === 'cockpit' && <TodayView />}
+          {activeView === 'skill-tree' && <JourneyView />}
+          {activeView === 'vault' && <LibraryView />}
         </>
       )}
 
       <TaskInspectorDrawer />
-      <SourceSplitReaderModal />
+      <CheckInSheet />
+      <WeekPickerSheet />
+      <BudgetSheet />
+      <ReflectionSheet />
+      <IdeaPopover />
+      <BugTimerPopover />
+
+      {selectedSourceId !== null && (
+        <Suspense fallback={null}>
+          <LazySourceSplitReaderModal />
+        </Suspense>
+      )}
+
+      {overlayKind === 'add-source' && (
+        <Suspense fallback={null}>
+          <LazyAddSourceSheet />
+        </Suspense>
+      )}
+
+      {overlayKind === 'sync' && (
+        <Suspense fallback={null}>
+          <LazySyncPopover />
+        </Suspense>
+      )}
+
       <Toast />
     </>
   );
